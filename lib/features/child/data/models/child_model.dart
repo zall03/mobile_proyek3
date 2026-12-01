@@ -19,7 +19,7 @@ class ChildModel extends Child {
     return ChildModel(
       id: json['id'] as String,
       name: json['name'] as String,
-      gender: (json['gender'] as String?) ?? 'male',
+      gender: _gender(json['gender']),
       birthDate: DateTime.parse(json['birth_date'] as String),
       hpht: _date(json['hpht']),
       hpl: _date(json['hpl']),
@@ -42,6 +42,14 @@ class ChildModel extends Child {
       if (birthHeadCircumferenceCm != null)
         'birth_head_circumference_cm': birthHeadCircumferenceCm,
     };
+  }
+
+  /// Data lama menyimpan "Laki-laki"/"Perempuan"; UI memakai kode male/female.
+  static String _gender(dynamic value) {
+    if (value is! String) return 'male';
+    final g = value.trim().toLowerCase();
+    if (g == 'female' || g == 'p' || g.contains('perempuan')) return 'female';
+    return 'male';
   }
 
   static DateTime? _date(dynamic value) {

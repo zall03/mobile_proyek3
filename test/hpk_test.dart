@@ -74,6 +74,20 @@ void main() {
       expect(child.isEstimatedHpht, isFalse);
     });
 
+    test('fromJson maps legacy Indonesian gender to male/female', () {
+      ChildModel parse(String gender) => ChildModel.fromJson({
+        'id': 'child-1',
+        'name': 'Rayyan',
+        'gender': gender,
+        'birth_date': '2026-03-01',
+      });
+
+      expect(parse('Laki-laki').gender, 'male');
+      expect(parse('Perempuan').gender, 'female');
+      expect(parse('male').gender, 'male');
+      expect(parse('female').gender, 'female');
+    });
+
     test('manual child falls back to an estimated HPHT', () {
       final child = ChildModel(
         id: 'child-2',

@@ -7,15 +7,7 @@ class ResetPasswordUsecase {
   final AuthRepository repository;
   ResetPasswordUsecase(this.repository);
 
-  Future<Either<Failure, void>> call({
-    required String email,
-    required String otpCode,
-    required String newPassword,
-  }) {
-    return repository.resetPassword(
-      email: email,
-      otpCode: otpCode,
-      newPassword: newPassword,
-    );
+  Future<Either<Failure, void>> call({required String newPassword}) {
+    return repository.resetPassword(newPassword: newPassword);
   }
 }

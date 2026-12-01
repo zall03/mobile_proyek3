@@ -9,6 +9,8 @@ import '../../../../core/utils/who_standards.dart';
 import '../../../../injection_container.dart';
 import '../../domain/entities/child.dart';
 import '../../domain/usecases/child_usecases.dart';
+import '../../../nutrition/presentation/pages/nutrition_page.dart';
+import 'nutrition_target_page.dart';
 
 class ChildDetailPage extends StatefulWidget {
   final Child child;
@@ -119,6 +121,8 @@ class _ChildDetailPageState extends State<ChildDetailPage> {
             _HeaderCard(child: _child),
             const SizedBox(height: 12),
             _StatRow(latest: _latest),
+            const SizedBox(height: 12),
+            _ChildNutritionCard(child: _child),
             const SizedBox(height: 16),
             _ChartCard(
               child: _child,
@@ -1450,3 +1454,187 @@ List<_WhoPoint> _whoTable() {
     _WhoPoint(36, 95.4, 89.1),
   ];
 }
+
+class _ChildNutritionCard extends StatelessWidget {
+  final Child child;
+
+  const _ChildNutritionCard({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final target = nutritionTargetForAge(child.ageInMonths, child.gender);
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => NutritionPage(
+                childId: child.id,
+                initialChild: child,
+              ),
+            ),
+          );
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.restaurant_menu_rounded,
+                      size: 20,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Kebutuhan Nutrisi & AKG',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        Text(
+                          'Target harian Kemenkes RI · Usia ${child.ageInMonths} bulan',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            color: AppColors.textGrey,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: AppColors.textGrey,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MiniNutrientBox(
+                      label: 'Energi',
+                      value: '${target.calories.toStringAsFixed(0)} kkal',
+                      color: const Color(0xFF9A3412),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _MiniNutrientBox(
+                      label: 'Protein',
+                      value: '${target.proteinG.toStringAsFixed(0)} g',
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _MiniNutrientBox(
+                      label: 'Zat Besi',
+                      value: '${target.ironMg.toStringAsFixed(0)} mg',
+                      color: const Color(0xFF115E59),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    'Lihat analisis & asupan lengkap',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 14,
+                    color: AppColors.primaryDark,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniNutrientBox extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _MiniNutrientBox({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: AppColors.inkSoft,
+            ),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

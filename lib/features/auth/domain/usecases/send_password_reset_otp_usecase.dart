@@ -7,7 +7,13 @@ class SendPasswordResetOtpUsecase {
   final AuthRepository repository;
   SendPasswordResetOtpUsecase(this.repository);
 
-  Future<Either<Failure, void>> call({required String email}) {
-    return repository.sendPasswordResetOtp(email: email);
+  Future<Either<Failure, void>> call({
+    required String email,
+    String? captchaToken,
+  }) {
+    return repository.sendPasswordResetOtp(
+      email: email,
+      captchaToken: captchaToken,
+    );
   }
 }

@@ -23,9 +23,14 @@ dependencies:
   phosphor_flutter: ^2.1.0
   fl_chart: ^1.2.0
   supabase_flutter: ^2.18.3
+  shared_preferences: ^2.2.2
+  cloudflare_turnstile: ^3.8.1
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+
+  integration_test:
     sdk: flutter
 
   bloc_test: ^9.1.7

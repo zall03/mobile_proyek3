@@ -14,6 +14,7 @@ import 'features/auth/domain/usecases/register_usecase.dart';
 import 'features/auth/domain/usecases/resend_otp_usecase.dart';
 import 'features/auth/domain/usecases/reset_password_usecase.dart';
 import 'features/auth/domain/usecases/send_password_reset_otp_usecase.dart';
+import 'features/auth/domain/usecases/verify_password_reset_otp_usecase.dart';
 import 'features/auth/domain/usecases/verify_register_otp_usecase.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/stock/data/datasources/stock_remote_datasource.dart';
@@ -41,6 +42,15 @@ import 'features/notification/data/repositories/notification_repository_impl.dar
 import 'features/notification/domain/repositories/notification_repository.dart';
 import 'features/notification/domain/usecases/notification_usecases.dart';
 import 'features/notification/presentation/cubit/notification_cubit.dart';
+import 'features/notifications/data/datasources/notification_remote_datasource.dart'
+    as notifications_overview;
+import 'features/notifications/data/repositories/notification_repository_impl.dart'
+    as notifications_overview;
+import 'features/notifications/domain/repositories/notification_repository.dart'
+    as notifications_overview;
+import 'features/notifications/domain/usecases/get_notifications_usecase.dart'
+    as notifications_overview;
+import 'features/notifications/presentation/cubit/notifications_cubit.dart';
 import 'features/cooking_log/data/datasources/cooking_log_remote_datasource.dart';
 import 'features/cooking_log/data/repositories/cooking_log_repository_impl.dart';
 import 'features/cooking_log/domain/repositories/cooking_log_repository.dart';
@@ -58,6 +68,15 @@ import 'features/pregnancy/data/repositories/pregnancy_repository_impl.dart';
 import 'features/pregnancy/domain/repositories/pregnancy_repository.dart';
 import 'features/pregnancy/domain/usecases/pregnancy_usecases.dart';
 import 'features/pregnancy/presentation/cubit/pregnancy_cubit.dart';
+import 'features/nutrition/data/datasources/food_log_remote_datasource.dart';
+import 'features/nutrition/data/datasources/maternal_food_log_remote_datasource.dart';
+import 'features/nutrition/data/repositories/food_log_repository_impl.dart';
+import 'features/nutrition/data/repositories/maternal_food_log_repository_impl.dart';
+import 'features/nutrition/domain/repositories/food_log_repository.dart';
+import 'features/nutrition/domain/repositories/maternal_food_log_repository.dart';
+import 'features/nutrition/domain/usecases/food_log_usecases.dart';
+import 'features/nutrition/domain/usecases/maternal_food_log_usecases.dart';
+import 'features/nutrition/presentation/cubit/nutrition_cubit.dart';
 
 final sl = GetIt.instance;
 
@@ -75,6 +94,7 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => VerifyRegisterOtpUsecase(sl()));
   sl.registerLazySingleton(() => ResendOtpUsecase(sl()));
   sl.registerLazySingleton(() => SendPasswordResetOtpUsecase(sl()));
+  sl.registerLazySingleton(() => VerifyPasswordResetOtpUsecase(sl()));
   sl.registerLazySingleton(() => ResetPasswordUsecase(sl()));
   sl.registerLazySingleton(() => GoogleSignInUsecase(sl()));
   sl.registerLazySingleton(() => GetMeUsecase(sl()));
@@ -88,6 +108,7 @@ Future<void> initDependencies() async {
       resendOtpUsecase: sl(),
       googleSignInUsecase: sl(),
       sendPasswordResetOtpUsecase: sl(),
+      verifyPasswordResetOtpUsecase: sl(),
       resetPasswordUsecase: sl(),
     ),
   );
@@ -154,6 +175,22 @@ Future<void> initDependencies() async {
     ),
   );
 
+  // Notification overview (bahan kedaluwarsa, stok menipis, jadwal ukur)
+  sl.registerLazySingleton(
+    () => notifications_overview.NotificationRemoteDatasource(
+      sl<DioClient>().dio,
+    ),
+  );
+  sl.registerLazySingleton<notifications_overview.NotificationRepository>(
+    () => notifications_overview.NotificationRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton(
+    () => notifications_overview.GetNotificationsUsecase(sl()),
+  );
+  sl.registerFactory(
+    () => NotificationsCubit(getNotificationsUsecase: sl()),
+  );
+
   // Cooking Log feature
   sl.registerLazySingleton(
     () => CookingLogRemoteDatasource(sl<DioClient>().dio),
@@ -163,7 +200,15 @@ Future<void> initDependencies() async {
   );
   sl.registerLazySingleton(() => LogCookingUsecase(sl()));
   sl.registerLazySingleton(() => GetCookingHistoryUsecase(sl()));
-  sl.registerFactory(() => CookingLogCubit(logCooking: sl()));
+  sl.registerFactory(
+    () => CookingLogCubit(
+      logCooking: sl(),
+      getChildrenUsecase: sl(),
+      getActivePregnancyUsecase: sl(),
+      createFoodLogUsecase: sl(),
+      createMaternalFoodLogUsecase: sl(),
+    ),
+  );
   sl.registerFactory(() => CookingHistoryCubit(getHistory: sl()));
 
   // Child feature
@@ -217,6 +262,43 @@ Future<void> initDependencies() async {
       markDelivered: sl(),
       registerBirthUsecase: sl(),
       deletePregnancy: sl(),
+    ),
+  );
+
+  // Nutrition feature
+  sl.registerLazySingleton(
+    () => FoodLogRemoteDatasource(sl<DioClient>().dio),
+  );
+  sl.registerLazySingleton(
+    () => MaternalFoodLogRemoteDatasource(sl<DioClient>().dio),
+  );
+  sl.registerLazySingleton<FoodLogRepository>(
+    () => FoodLogRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton<MaternalFoodLogRepository>(
+    () => MaternalFoodLogRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton(() => GetFoodLogsUsecase(sl()));
+  sl.registerLazySingleton(() => CreateFoodLogUsecase(sl()));
+  sl.registerLazySingleton(() => UpdateFoodLogUsecase(sl()));
+  sl.registerLazySingleton(() => DeleteFoodLogUsecase(sl()));
+  sl.registerLazySingleton(() => GetMaternalFoodLogsUsecase(sl()));
+  sl.registerLazySingleton(() => CreateMaternalFoodLogUsecase(sl()));
+  sl.registerLazySingleton(() => UpdateMaternalFoodLogUsecase(sl()));
+  sl.registerLazySingleton(() => DeleteMaternalFoodLogUsecase(sl()));
+  sl.registerFactory(
+    () => NutritionCubit(
+      getChildrenUsecase: sl(),
+      getActivePregnancyUsecase: sl(),
+      getAllPregnanciesUsecase: sl(),
+      getFoodLogsUsecase: sl(),
+      createFoodLogUsecase: sl(),
+      updateFoodLogUsecase: sl(),
+      deleteFoodLogUsecase: sl(),
+      getMaternalFoodLogsUsecase: sl(),
+      createMaternalFoodLogUsecase: sl(),
+      updateMaternalFoodLogUsecase: sl(),
+      deleteMaternalFoodLogUsecase: sl(),
     ),
   );
 }

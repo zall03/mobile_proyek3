@@ -12,7 +12,13 @@ class RegisterUsecase {
     required String name,
     required String email,
     required String password,
+    required String captchaToken,
   }) {
-    return repository.register(name: name, email: email, password: password);
+    return repository.register(
+      name: name,
+      email: email,
+      password: password,
+      captchaToken: captchaToken,
+    );
   }
 }

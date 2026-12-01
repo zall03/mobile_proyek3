@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:cloudflare_turnstile/cloudflare_turnstile.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../../injection_container.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
@@ -22,6 +24,8 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _turnstileController = TurnstileController();
+  String? _captchaToken;
   bool _obscurePassword = true;
   bool _rememberMe = false;
 
@@ -29,14 +33,25 @@ class _LoginPageState extends State<LoginPage> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _turnstileController.dispose();
     super.dispose();
   }
 
   void _handleLogin(BuildContext context) {
     if (_formKey.currentState!.validate()) {
+      if (AppConfig.turnstileSiteKey.isNotEmpty && _captchaToken == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Harap selesaikan verifikasi captcha terlebih dahulu'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
       context.read<AuthCubit>().login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
+        captchaToken: _captchaToken,
       );
     }
   }
@@ -60,6 +75,8 @@ class _LoginPageState extends State<LoginPage> {
               (_) => false,
             );
           } else if (state is AuthFailure) {
+            _turnstileController.refreshToken();
+            setState(() => _captchaToken = null);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
@@ -304,11 +321,33 @@ class _LoginPageState extends State<LoginPage> {
                                       ),
                                     ),
                                   ),
+                                  ],
+                                ),
+                                if (AppConfig.turnstileSiteKey.isNotEmpty) ...[
+                                  const SizedBox(height: 16),
+                                  Center(
+                                    child: CloudflareTurnstile(
+                                      siteKey: AppConfig.turnstileSiteKey,
+                                      controller: _turnstileController,
+                                      options: TurnstileOptions(
+                                        size: TurnstileSize.flexible,
+                                        theme: TurnstileTheme.light,
+                                      ),
+                                      onTokenReceived: (token) {
+                                        setState(() => _captchaToken = token);
+                                      },
+                                      onTokenExpired: () {
+                                        setState(() => _captchaToken = null);
+                                      },
+                                      onError: (_) {
+                                        setState(() => _captchaToken = null);
+                                      },
+                                    ),
+                                  ),
                                 ],
-                              ),
-                              const SizedBox(height: 18),
-                              SizedBox(
-                                width: double.infinity,
+                                const SizedBox(height: 18),
+                                SizedBox(
+                                  width: double.infinity,
                                 child: ElevatedButton(
                                   onPressed: isLoading
                                       ? null

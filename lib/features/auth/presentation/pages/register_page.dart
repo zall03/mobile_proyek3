@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:cloudflare_turnstile/cloudflare_turnstile.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../../injection_container.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../home/presentation/pages/home_page.dart';
 import 'login_page.dart';
-import 'otp_verification_page.dart';
+import 'email_verification_pending_page.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -24,6 +26,8 @@ class _RegisterPageState extends State<RegisterPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _turnstileController = TurnstileController();
+  String? _captchaToken;
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
 
@@ -33,17 +37,28 @@ class _RegisterPageState extends State<RegisterPage> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _turnstileController.dispose();
     super.dispose();
   }
 
   void _handleRegister(BuildContext context) {
-    if (_formKey.currentState!.validate()) {
-      context.read<AuthCubit>().register(
-        name: _nameController.text.trim(),
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
+    if (!_formKey.currentState!.validate()) return;
+    if (AppConfig.turnstileSiteKey.isEmpty || _captchaToken == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Selesaikan verifikasi keamanan sebelum mendaftar.'),
+          backgroundColor: Colors.redAccent,
+        ),
       );
+      return;
     }
+    FocusScope.of(context).unfocus();
+    context.read<AuthCubit>().register(
+      name: _nameController.text.trim(),
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+      captchaToken: _captchaToken!,
+    );
   }
 
   Future<void> _handleGoogleSignIn(BuildContext ctx) async {
@@ -60,7 +75,7 @@ class _RegisterPageState extends State<RegisterPage> {
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (_) => OtpVerificationPage(email: state.email),
+                builder: (_) => EmailVerificationPendingPage(email: state.email),
               ),
             );
           } else if (state is AuthSuccess) {
@@ -72,6 +87,8 @@ class _RegisterPageState extends State<RegisterPage> {
               (_) => false,
             );
           } else if (state is AuthFailure) {
+            _turnstileController.refreshToken();
+            setState(() => _captchaToken = null);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
@@ -237,10 +254,38 @@ class _RegisterPageState extends State<RegisterPage> {
                                   : null,
                             ),
                             const SizedBox(height: 20),
+                            if (AppConfig.turnstileSiteKey.isNotEmpty)
+                              Center(
+                                child: CloudflareTurnstile(
+                                  siteKey: AppConfig.turnstileSiteKey,
+                                  controller: _turnstileController,
+                                  options: TurnstileOptions(
+                                    size: TurnstileSize.flexible,
+                                    theme: TurnstileTheme.light,
+                                  ),
+                                  onTokenReceived: (token) =>
+                                      setState(() => _captchaToken = token),
+                                  onTokenExpired: () =>
+                                      setState(() => _captchaToken = null),
+                                  onError: (_) =>
+                                      setState(() => _captchaToken = null),
+                                ),
+                              )
+                            else
+                              Text(
+                                'Verifikasi keamanan belum tersedia. Coba lagi nanti.',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  color: Colors.redAccent,
+                                ),
+                              ),
+                            const SizedBox(height: 20),
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton(
-                                onPressed: isLoading
+                                onPressed: isLoading ||
+                                        _captchaToken == null ||
+                                        AppConfig.turnstileSiteKey.isEmpty
                                     ? null
                                     : () => _handleRegister(context),
                                 style: ElevatedButton.styleFrom(

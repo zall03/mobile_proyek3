@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../injection_container.dart';
 import '../../../recipe/domain/entities/recipe.dart';
+import '../../../recipe/domain/entities/recipe_audience.dart';
 import '../../../recipe/presentation/pages/cook_mode_page.dart';
 import '../cubit/cooking_log_cubit.dart';
 
@@ -17,6 +18,7 @@ class CookingSessionLauncher {
     BuildContext context, {
     required Recipe recipe,
     required int servings,
+    RecipeAudience? audience,
   }) {
     final cubit = sl<CookingLogCubit>();
 
@@ -24,7 +26,11 @@ class CookingSessionLauncher {
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: cubit,
-          child: CookModePage(recipe: recipe, servings: servings),
+          child: CookModePage(
+            recipe: recipe,
+            servings: servings,
+            audience: audience,
+          ),
         ),
       ),
     );

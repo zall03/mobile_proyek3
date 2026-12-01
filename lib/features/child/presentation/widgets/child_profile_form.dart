@@ -48,7 +48,7 @@ class _ChildProfileFormState extends State<ChildProfileForm> {
     _weight = TextEditingController(text: _fmt(child?.birthWeightKg));
     _length = TextEditingController(text: _fmt(child?.birthLengthCm));
     _head = TextEditingController(text: _fmt(child?.birthHeadCircumferenceCm));
-    _gender = child?.gender ?? 'male';
+    _gender = child?.gender == 'female' ? 'female' : 'male';
     _birthDate = child?.birthDate ?? DateTime.now();
     _hpht = child?.hpht;
   }

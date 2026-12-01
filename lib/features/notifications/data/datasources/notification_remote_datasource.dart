@@ -11,7 +11,7 @@ class NotificationRemoteDatasource {
 
   Future<NotificationOverview> getNotifications() async {
     try {
-      final response = await dio.get('/notifications');
+      final response = await dio.get('/notifications/stock');
       final data = response.data['data'] as Map<String, dynamic>;
 
       final expiring = (data['expiring'] as List<dynamic>? ?? [])

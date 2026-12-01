@@ -18,16 +18,24 @@ class HomeCubit extends Cubit<HomeState> {
   }) : super(HomeInitial());
 
   Future<void> loadDashboard() async {
-    emit(HomeLoading());
-    final summaryResult = await getDashboardSummaryUsecase();
-    final childrenResult = await getChildrenUsecase();
-    final pregnancyResult = await getActivePregnancyUsecase();
-    summaryResult.fold((failure) => emit(HomeFailure(failure.message)), (
-      summary,
-    ) {
-      final children = childrenResult.fold((_) => <Child>[], (list) => list);
-      final pregnancy = pregnancyResult.fold((_) => null, (value) => value);
-      emit(HomeLoaded(summary, children, pregnancy));
-    });
+    if (!isClosed) emit(HomeLoading());
+    final summaryFuture = getDashboardSummaryUsecase();
+    final childrenFuture = getChildrenUsecase();
+    final pregnancyFuture = getActivePregnancyUsecase();
+
+    final summaryResult = await summaryFuture;
+    final childrenResult = await childrenFuture;
+    final pregnancyResult = await pregnancyFuture;
+
+    if (isClosed) return;
+
+    summaryResult.fold(
+      (failure) => emit(HomeFailure(failure.message)),
+      (summary) {
+        final children = childrenResult.fold((_) => <Child>[], (list) => list);
+        final pregnancy = pregnancyResult.fold((_) => null, (value) => value);
+        emit(HomeLoaded(summary, children, pregnancy));
+      },
+    );
   }
 }

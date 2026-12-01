@@ -11,7 +11,12 @@ class LoginUsecase {
   Future<Either<Failure, User>> call({
     required String email,
     required String password,
+    String? captchaToken,
   }) {
-    return repository.login(email: email, password: password);
+    return repository.login(
+      email: email,
+      password: password,
+      captchaToken: captchaToken,
+    );
   }
 }

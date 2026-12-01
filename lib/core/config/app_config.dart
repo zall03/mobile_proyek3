@@ -22,4 +22,10 @@ class AppConfig {
   /// Harus terdaftar di Supabase Auth > URL Configuration dan cocok dengan
   /// intent-filter di AndroidManifest (scheme = applicationId).
   static const oauthRedirect = 'com.example.project3://login-callback';
+
+  /// Deep link used by Supabase email confirmation links.
+  static const emailVerificationRedirect = oauthRedirect;
+
+  /// Cloudflare Turnstile Site Key.
+  static const turnstileSiteKey = '0x4AAAAAAF52EWt27lLUaWXo';
 }

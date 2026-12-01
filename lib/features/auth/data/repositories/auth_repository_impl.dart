@@ -16,9 +16,14 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<Failure, User>> login({
     required String email,
     required String password,
+    String? captchaToken,
   }) async {
     try {
-      await remoteDatasource.signIn(email: email, password: password);
+      await remoteDatasource.signIn(
+        email: email,
+        password: password,
+        captchaToken: captchaToken,
+      );
       final user = await remoteDatasource.me();
       return Right(user);
     } on ServerException catch (e) {
@@ -31,12 +36,14 @@ class AuthRepositoryImpl implements AuthRepository {
     required String name,
     required String email,
     required String password,
+    required String captchaToken,
   }) async {
     try {
       final outcome = await remoteDatasource.register(
         name: name,
         email: email,
         password: password,
+        captchaToken: captchaToken,
       );
       return Right(outcome);
     } on ServerException catch (e) {
@@ -71,9 +78,29 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Either<Failure, void>> sendPasswordResetOtp({
     required String email,
+    String? captchaToken,
   }) async {
     try {
-      await remoteDatasource.sendPasswordResetOtp(email: email);
+      await remoteDatasource.sendPasswordResetOtp(
+        email: email,
+        captchaToken: captchaToken,
+      );
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> verifyPasswordResetOtp({
+    required String email,
+    required String otpCode,
+  }) async {
+    try {
+      await remoteDatasource.verifyPasswordResetOtp(
+        email: email,
+        otpCode: otpCode,
+      );
       return const Right(null);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
@@ -82,16 +109,10 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Either<Failure, void>> resetPassword({
-    required String email,
-    required String otpCode,
     required String newPassword,
   }) async {
     try {
-      await remoteDatasource.resetPassword(
-        email: email,
-        otpCode: otpCode,
-        newPassword: newPassword,
-      );
+      await remoteDatasource.resetPassword(newPassword: newPassword);
       return const Right(null);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));

@@ -90,9 +90,14 @@ class WHOStandards {
     }
   }
 
+  static bool _isMale(String gender) {
+    final g = gender.trim().toLowerCase();
+    return g == 'male' || g == 'l' || g.contains('laki');
+  }
+
   // Simplified WHO median weight (kg) by age and gender
   static double? _getWeightMedian(int months, String gender) {
-    final isMale = gender.toLowerCase().contains('laki');
+    final isMale = _isMale(gender);
     if (months < 0 || months > 60) return null;
 
     // Sample data for 0-60 months (simplified)
@@ -122,7 +127,7 @@ class WHOStandards {
 
   // Simplified WHO median height (cm) by age and gender
   static double? _getHeightMedian(int months, String gender) {
-    final isMale = gender.toLowerCase().contains('laki');
+    final isMale = _isMale(gender);
     if (months < 0 || months > 60) return null;
 
     if (isMale) {

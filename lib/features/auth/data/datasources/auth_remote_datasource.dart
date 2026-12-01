@@ -14,9 +14,17 @@ class AuthRemoteDatasource {
 
   AuthRemoteDatasource(this.supabase, this.dio);
 
-  Future<void> signIn({required String email, required String password}) async {
+  Future<void> signIn({
+    required String email,
+    required String password,
+    String? captchaToken,
+  }) async {
     try {
-      await supabase.auth.signInWithPassword(email: email, password: password);
+      await supabase.auth.signInWithPassword(
+        email: email,
+        password: password,
+        captchaToken: captchaToken,
+      );
     } on AuthException catch (e) {
       throw ServerException(_authMessage(e));
     }
@@ -26,11 +34,14 @@ class AuthRemoteDatasource {
     required String name,
     required String email,
     required String password,
+    required String captchaToken,
   }) async {
     try {
       final response = await supabase.auth.signUp(
         email: email,
         password: password,
+        captchaToken: captchaToken,
+        emailRedirectTo: AppConfig.emailVerificationRedirect,
         data: {'name': name},
       );
       if (response.session == null) {
@@ -59,25 +70,34 @@ class AuthRemoteDatasource {
 
   Future<String> resendOtp({required String email}) async {
     try {
-      await supabase.auth.resend(type: OtpType.signup, email: email);
-      return 'Kode verifikasi baru telah dikirim';
+      await supabase.auth.resend(
+        type: OtpType.signup,
+        email: email,
+        emailRedirectTo: AppConfig.emailVerificationRedirect,
+      );
+      return 'Tautan verifikasi baru telah dikirim';
     } on AuthException catch (e) {
       throw ServerException(_authMessage(e));
     }
   }
 
-  Future<void> sendPasswordResetOtp({required String email}) async {
+  Future<void> sendPasswordResetOtp({
+    required String email,
+    String? captchaToken,
+  }) async {
     try {
-      await supabase.auth.resetPasswordForEmail(email);
+      await supabase.auth.resetPasswordForEmail(
+        email,
+        captchaToken: captchaToken,
+      );
     } on AuthException catch (e) {
       throw ServerException(_authMessage(e));
     }
   }
 
-  Future<void> resetPassword({
+  Future<void> verifyPasswordResetOtp({
     required String email,
     required String otpCode,
-    required String newPassword,
   }) async {
     try {
       await supabase.auth.verifyOTP(
@@ -85,6 +105,13 @@ class AuthRemoteDatasource {
         email: email,
         token: otpCode,
       );
+    } on AuthException catch (e) {
+      throw ServerException(_authMessage(e));
+    }
+  }
+
+  Future<void> resetPassword({required String newPassword}) async {
+    try {
       await supabase.auth.updateUser(UserAttributes(password: newPassword));
       await supabase.auth.signOut();
     } on AuthException catch (e) {
@@ -158,7 +185,40 @@ class AuthRemoteDatasource {
 
   String _authMessage(AuthException e) {
     final message = e.message.trim();
-    return message.isEmpty ? 'Autentikasi gagal, coba lagi' : message;
+    if (message.isEmpty) return 'Autentikasi gagal, silakan coba lagi.';
+    final lower = message.toLowerCase();
+    final code = (e.code ?? '').toLowerCase();
+
+    if (code == 'otp_expired' ||
+        lower.contains('token has expired') ||
+        lower.contains('invalid token') ||
+        lower.contains('token is invalid')) {
+      return 'Kode OTP salah atau sudah kedaluwarsa. Silakan minta kode baru.';
+    }
+    if (code == 'same_password' ||
+        lower.contains('different from the old password')) {
+      return 'Kata sandi baru harus berbeda dari kata sandi sebelumnya.';
+    }
+    if (code == 'over_email_send_rate_limit' ||
+        lower.contains('only request this once every') ||
+        lower.contains('rate limit')) {
+      return 'Terlalu banyak permintaan. Silakan tunggu sekitar 60 detik sebelum mencoba lagi.';
+    }
+    if (lower.contains('captcha')) {
+      return 'Verifikasi keamanan (Captcha) gagal, silakan muat ulang captcha.';
+    }
+    if (code == 'invalid_credentials' ||
+        lower.contains('invalid login credentials')) {
+      return 'Email atau kata sandi yang dimasukkan salah.';
+    }
+    if (code == 'user_already_exists' ||
+        lower.contains('already registered')) {
+      return 'Email ini sudah terdaftar. Silakan langsung masuk.';
+    }
+    if (lower.contains('password should be at least')) {
+      return 'Kata sandi minimal terdiri dari 8 karakter.';
+    }
+    return message;
   }
 
   String _dioMessage(DioException e) {

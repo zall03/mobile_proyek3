@@ -7,6 +7,8 @@ class Ingredient extends Equatable {
   final String defaultUnit;
   final double caloriesPer100g;
   final double proteinG;
+  final double fatG;
+  final double carbsG;
   final double ironMg;
   final double zincMg;
   final double vitaminAMcg;
@@ -21,6 +23,8 @@ class Ingredient extends Equatable {
     required this.defaultUnit,
     required this.caloriesPer100g,
     required this.proteinG,
+    this.fatG = 0,
+    this.carbsG = 0,
     required this.ironMg,
     required this.zincMg,
     required this.vitaminAMcg,

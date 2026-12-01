@@ -10,6 +10,7 @@ import '../../../cooking_log/presentation/cubit/cooking_log_cubit.dart';
 import '../../../cooking_log/presentation/cubit/cooking_log_state.dart';
 import '../../../cooking_log/presentation/widgets/cook_summary_view.dart';
 import '../../domain/entities/recipe.dart';
+import '../../domain/entities/recipe_audience.dart';
 import '../../domain/utils/parse_steps.dart';
 import '../widgets/recipe_body.dart' show formatQuantity;
 
@@ -20,8 +21,14 @@ import '../widgets/recipe_body.dart' show formatQuantity;
 class CookModePage extends StatefulWidget {
   final Recipe recipe;
   final int servings;
+  final RecipeAudience? audience;
 
-  const CookModePage({super.key, required this.recipe, required this.servings});
+  const CookModePage({
+    super.key,
+    required this.recipe,
+    required this.servings,
+    this.audience,
+  });
 
   @override
   State<CookModePage> createState() => _CookModePageState();
@@ -161,8 +168,10 @@ class _CookModePageState extends State<CookModePage> {
 
     context.read<CookingLogCubit>().start(
       recipeId: widget.recipe.id,
+      recipeName: widget.recipe.name,
       servings: widget.servings,
       durationMinutes: _minutesSpent > 0 ? _minutesSpent : null,
+      audience: widget.audience?.apiValue,
     );
   }
 

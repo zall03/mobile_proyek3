@@ -65,6 +65,7 @@ class AiRecipeResultPage extends StatelessWidget {
                   context,
                   recipe: recipe,
                   servings: servings,
+                  audience: audience,
                 ),
               ),
               failure: (message) => _FailureView(

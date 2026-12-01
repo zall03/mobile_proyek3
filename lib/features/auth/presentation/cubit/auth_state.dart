@@ -51,6 +51,17 @@ class PasswordResetOtpSent extends AuthState {
   List<Object?> get props => [email];
 }
 
+class PasswordResetOtpResent extends AuthState {
+  const PasswordResetOtpResent();
+}
+
+class PasswordResetOtpVerified extends AuthState {
+  final String email;
+  const PasswordResetOtpVerified(this.email);
+  @override
+  List<Object?> get props => [email];
+}
+
 class PasswordResetSuccess extends AuthState {
   const PasswordResetSuccess();
 }

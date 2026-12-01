@@ -6,6 +6,7 @@ import '../../domain/usecases/register_usecase.dart';
 import '../../domain/usecases/resend_otp_usecase.dart';
 import '../../domain/usecases/reset_password_usecase.dart';
 import '../../domain/usecases/send_password_reset_otp_usecase.dart';
+import '../../domain/usecases/verify_password_reset_otp_usecase.dart';
 import '../../domain/usecases/verify_register_otp_usecase.dart';
 import 'auth_state.dart';
 
@@ -16,6 +17,7 @@ class AuthCubit extends Cubit<AuthState> {
   final ResendOtpUsecase resendOtpUsecase;
   final GoogleSignInUsecase googleSignInUsecase;
   final SendPasswordResetOtpUsecase sendPasswordResetOtpUsecase;
+  final VerifyPasswordResetOtpUsecase verifyPasswordResetOtpUsecase;
   final ResetPasswordUsecase resetPasswordUsecase;
 
   AuthCubit({
@@ -25,12 +27,21 @@ class AuthCubit extends Cubit<AuthState> {
     required this.resendOtpUsecase,
     required this.googleSignInUsecase,
     required this.sendPasswordResetOtpUsecase,
+    required this.verifyPasswordResetOtpUsecase,
     required this.resetPasswordUsecase,
   }) : super(AuthInitial());
 
-  Future<void> login({required String email, required String password}) async {
+  Future<void> login({
+    required String email,
+    required String password,
+    String? captchaToken,
+  }) async {
     emit(AuthLoading());
-    final result = await loginUsecase(email: email, password: password);
+    final result = await loginUsecase(
+      email: email,
+      password: password,
+      captchaToken: captchaToken,
+    );
     result.fold(
       (failure) => emit(AuthFailure(failure.message)),
       (user) => emit(AuthSuccess(user)),
@@ -41,12 +52,14 @@ class AuthCubit extends Cubit<AuthState> {
     required String name,
     required String email,
     required String password,
+    required String captchaToken,
   }) async {
     emit(AuthLoading());
     final result = await registerUsecase(
       name: name,
       email: email,
       password: password,
+      captchaToken: captchaToken,
     );
     result.fold(
       (failure) => emit(AuthFailure(failure.message)),
@@ -87,26 +100,48 @@ class AuthCubit extends Cubit<AuthState> {
     );
   }
 
-  Future<void> sendPasswordResetOtp({required String email}) async {
+  Future<void> sendPasswordResetOtp({
+    required String email,
+    String? captchaToken,
+  }) async {
     emit(AuthLoading());
-    final result = await sendPasswordResetOtpUsecase(email: email);
+    final result = await sendPasswordResetOtpUsecase(
+      email: email,
+      captchaToken: captchaToken,
+    );
     result.fold(
       (failure) => emit(AuthFailure(failure.message)),
       (_) => emit(PasswordResetOtpSent(email)),
     );
   }
 
-  Future<void> resetPassword({
+  Future<void> resendPasswordResetOtp({required String email}) async {
+    emit(AuthLoading());
+    final result = await sendPasswordResetOtpUsecase(email: email);
+    result.fold(
+      (failure) => emit(AuthFailure(failure.message)),
+      (_) => emit(const PasswordResetOtpResent()),
+    );
+  }
+
+  Future<void> verifyPasswordResetOtp({
     required String email,
     required String otpCode,
-    required String newPassword,
   }) async {
     emit(AuthLoading());
-    final result = await resetPasswordUsecase(
+    final result = await verifyPasswordResetOtpUsecase(
       email: email,
       otpCode: otpCode,
-      newPassword: newPassword,
     );
+    result.fold(
+      (failure) => emit(AuthFailure(failure.message)),
+      (_) => emit(PasswordResetOtpVerified(email)),
+    );
+  }
+
+  Future<void> resetPassword({required String newPassword}) async {
+    emit(AuthLoading());
+    final result = await resetPasswordUsecase(newPassword: newPassword);
     result.fold(
       (failure) => emit(AuthFailure(failure.message)),
       (_) => emit(const PasswordResetSuccess()),

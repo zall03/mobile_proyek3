@@ -5,11 +5,13 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/ingredient_image.dart';
 import '../../../../injection_container.dart';
-import '../../../child/domain/entities/child.dart';
 import '../../../auth/presentation/pages/profile_page.dart';
+import '../../../child/domain/entities/child.dart';
 import '../../../child/presentation/pages/hpk_hub_page.dart';
-import '../../../pregnancy/domain/entities/pregnancy.dart';
+import '../../../cooking_log/presentation/pages/cooking_history_page.dart';
 import '../../../notifications/presentation/pages/notifications_page.dart';
+import '../../../nutrition/presentation/pages/nutrition_page.dart';
+import '../../../pregnancy/domain/entities/pregnancy.dart';
 import '../../../recipe/domain/entities/recipe_audience.dart';
 import '../../../recipe/presentation/pages/ai_recipe_result_page.dart';
 import '../../../recipe/presentation/pages/recipe_list_page.dart';
@@ -18,22 +20,9 @@ import '../../../stock/presentation/cubit/stock_cubit.dart';
 import '../../../stock/presentation/cubit/stock_state.dart';
 import '../../../stock/presentation/pages/stock_page.dart';
 import '../../../stock/presentation/widgets/add_stock_sheet.dart';
-import '../../../cooking_log/presentation/pages/cooking_history_page.dart';
-import '../../../nutrition/presentation/pages/nutrition_page.dart';
 import '../../domain/entities/dashboard_summary.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
-
-// Design Read: maternal kitchen companion for Indonesian mothers
-// Dial: ENERGY 2 / RHYTHM 2 / MOTION 1
-// Palette: deep forest green #0F3D1E to #176B2C primary, warm amber #F79500 accent, soft mint bg #F2F9F2
-// Type: Playfair Display for warm editorial greeting, Plus Jakarta Sans for body
-// Ink scale: #202833 primary, #3A5A42 secondary, #68747D muted, #176B2C green action.
-// Radius scale: 28 hero band, 18-20 banner + cards, 14 controls, 9999 status chips.
-// Hero band gradient exists to lift the greeting above the white cards (hierarchy level 1);
-//   the AI block is a flat mint tint instead of a second gradient (hierarchy level 2).
-// Motif: one oversized tinted kitchen icon bleeding off the top-right corner of the two
-//   major blocks (leaf on the hero, pot on the AI banner) as the recurring identity gesture.
 
 class HomePage extends StatelessWidget {
   final String userName;
@@ -64,10 +53,6 @@ class _HomeContentState extends State<_HomeContent> {
       context.read<HomeCubit>().loadDashboard();
       return;
     }
-    if (index == 2) {
-      _showAiSheet();
-      return;
-    }
     Widget page;
     switch (index) {
       case 1:
@@ -84,7 +69,6 @@ class _HomeContentState extends State<_HomeContent> {
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) => page)).then((_) {
       if (!mounted) return;
-      // refresh ringkasan setelah kembali dari Stok / Si Kecil
       context.read<HomeCubit>().loadDashboard();
     });
   }
@@ -94,11 +78,11 @@ class _HomeContentState extends State<_HomeContent> {
     return BlocBuilder<HomeCubit, HomeState>(
       builder: (context, state) {
         return Scaffold(
-          backgroundColor: AppColors.bgGradientStart,
+          backgroundColor: AppColors.bgTintLight,
           appBar: _buildAppBar(context, state),
           body: RefreshIndicator(
             onRefresh: () => context.read<HomeCubit>().loadDashboard(),
-            color: AppColors.primary,
+            color: AppColors.primaryDeep,
             child: state.when(
               initial: () => _buildLoading(),
               loading: () => _buildLoading(),
@@ -108,9 +92,6 @@ class _HomeContentState extends State<_HomeContent> {
             ),
           ),
           bottomNavigationBar: _buildBottomNav(),
-          floatingActionButton: _buildFab(),
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerDocked,
         );
       },
     );
@@ -129,7 +110,7 @@ class _HomeContentState extends State<_HomeContent> {
       elevation: 0,
       scrolledUnderElevation: 0,
       automaticallyImplyLeading: false,
-      toolbarHeight: 60,
+      toolbarHeight: 62,
       titleSpacing: 16,
       title: Row(
         children: [
@@ -154,10 +135,10 @@ class _HomeContentState extends State<_HomeContent> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.playfairDisplay(
-                    color: const Color(0xFF1B5E20),
+                    color: AppColors.primaryDeep,
                     fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    height: 1,
+                    fontSize: 17,
+                    height: 1.05,
                   ),
                 ),
                 Text(
@@ -165,9 +146,9 @@ class _HomeContentState extends State<_HomeContent> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.plusJakartaSans(
-                    color: const Color(0xFF6B7280),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                     height: 1.2,
                   ),
                 ),
@@ -181,9 +162,11 @@ class _HomeContentState extends State<_HomeContent> {
           clipBehavior: Clip.none,
           children: [
             IconButton(
+              tooltip: 'Notifikasi dan pengingat',
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               icon: const Icon(
                 Icons.notifications_none_rounded,
-                color: Color(0xFF111827),
+                color: AppColors.ink,
                 size: 24,
               ),
               onPressed: () => Navigator.push(
@@ -195,28 +178,31 @@ class _HomeContentState extends State<_HomeContent> {
               Positioned(
                 right: 6,
                 top: 6,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 2,
-                  ),
-                  constraints: const BoxConstraints(
-                    minWidth: 16,
-                    minHeight: 16,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.white, width: 1.5),
-                  ),
-                  child: Text(
-                    expiringCount > 9 ? '9+' : '$expiringCount',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      height: 1,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 2,
+                    ),
+                    constraints: const BoxConstraints(
+                      minWidth: 18,
+                      minHeight: 18,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.danger,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      expiringCount > 9 ? '9+' : '$expiringCount',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        height: 1,
+                      ),
                     ),
                   ),
                 ),
@@ -224,19 +210,29 @@ class _HomeContentState extends State<_HomeContent> {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.only(right: 16, left: 4),
-          child: InkWell(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ProfilePage()),
-            ),
-            borderRadius: BorderRadius.circular(22),
-            child: const Padding(
-              padding: EdgeInsets.all(6),
-              child: CircleAvatar(
-                radius: 16,
-                backgroundColor: Color(0xFFE8F5E9),
-                child: Icon(Icons.person, color: Color(0xFF1B5E20), size: 16),
+          padding: const EdgeInsets.only(right: 12, left: 2),
+          child: Semantics(
+            button: true,
+            label: 'Profil Pengguna',
+            child: InkWell(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ProfilePage()),
+              ),
+              borderRadius: BorderRadius.circular(22),
+              child: Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                child: const CircleAvatar(
+                  radius: 17,
+                  backgroundColor: AppColors.surfaceAccent,
+                  child: Icon(
+                    Icons.person_rounded,
+                    color: AppColors.primaryDeep,
+                    size: 18,
+                  ),
+                ),
               ),
             ),
           ),
@@ -246,12 +242,26 @@ class _HomeContentState extends State<_HomeContent> {
   }
 
   Widget _buildLoading() {
-    return const SingleChildScrollView(
-      physics: AlwaysScrollableScrollPhysics(),
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       child: SizedBox(
-        height: 400,
+        height: 420,
         child: Center(
-          child: CircularProgressIndicator(color: Color(0xFF1B5E20)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(color: AppColors.primaryDeep),
+              const SizedBox(height: 14),
+              Text(
+                'Memuat ringkasan dapur dan 1000 HPK...',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -259,39 +269,60 @@ class _HomeContentState extends State<_HomeContent> {
 
   Widget _buildError(BuildContext context, String message) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 48),
-            const SizedBox(height: 12),
-            Text(
-              'Gagal memuat data',
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w600,
-                fontSize: 16,
-              ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppColors.border),
             ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13,
-                color: const Color(0xFF6B7280),
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.error_outline_rounded,
+                  color: AppColors.danger,
+                  size: 44,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Gagal memuat data beranda',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    color: AppColors.primaryDeep,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton.icon(
+                  onPressed: () => context.read<HomeCubit>().loadDashboard(),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Coba lagi'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryDeep,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(140, 46),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () => context.read<HomeCubit>().loadDashboard(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1B5E20),
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Coba lagi'),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -305,55 +336,75 @@ class _HomeContentState extends State<_HomeContent> {
   ) {
     final firstChild = children.isNotEmpty ? children.first : null;
     final statSafe =
-        summary.totalStocks - summary.expiringCount - summary.expiredCount;
+        (summary.totalStocks - summary.expiringCount - summary.expiredCount)
+            .clamp(0, summary.totalStocks);
+
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _HomeHeroBand(
-            userName: widget.userName,
-            childName: firstChild?.name,
-            childAge: firstChild == null ? null : _formatAge(firstChild),
-            statTotal: summary.totalStocks,
-            statSafe: statSafe,
-            statSoon: summary.expiringCount + summary.expiredCount,
-          ),
-          const SizedBox(height: 16),
-          _HpkStrip(
-            pregnancy: pregnancy,
-            child: firstChild,
-            onTap: () =>
-                Navigator.push(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _HomeHeroBand(
+                userName: widget.userName,
+                childName: firstChild?.name,
+                childAge: firstChild == null ? null : _formatAge(firstChild),
+                pregnancyTrimester: pregnancy?.trimester,
+                statTotal: summary.totalStocks,
+                statSafe: statSafe,
+                statSoon: summary.expiringCount + summary.expiredCount,
+              ),
+              const SizedBox(height: 16),
+              _HpkStrip(
+                pregnancy: pregnancy,
+                child: firstChild,
+                onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const HpkHubPage()),
                 ).then((_) {
-                  if (context.mounted)
+                  if (context.mounted) {
                     context.read<HomeCubit>().loadDashboard();
+                  }
                 }),
+              ),
+              const SizedBox(height: 16),
+              _FridgeAlertCard(items: summary.criticalItems),
+              const SizedBox(height: 16),
+              _AIRecipeBanner(
+                childName: firstChild?.name,
+                hasActivePregnancy: pregnancy != null,
+                onOpenAiSheet: _showAiSheet,
+                onOpenRecipeLibrary: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const RecipeListPage()),
+                ),
+              ),
+              const SizedBox(height: 18),
+              _InventorySection(
+                summary: summary,
+                onAddStock: () async {
+                  final saved = await showAddStockSheet(context);
+                  if (saved == true && context.mounted) {
+                    context.read<HomeCubit>().loadDashboard();
+                  }
+                },
+                onOpenStock: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const StockPage()),
+                ).then((_) {
+                  if (context.mounted) {
+                    context.read<HomeCubit>().loadDashboard();
+                  }
+                }),
+              ),
+              const SizedBox(height: 18),
+              const _DailyTipCard(),
+            ],
           ),
-          const SizedBox(height: 16),
-          _FridgeAlertCard(items: summary.criticalItems),
-          const SizedBox(height: 16),
-          _AIRecipeBanner(childName: firstChild?.name),
-          const SizedBox(height: 16),
-          _InventorySection(
-            summary: summary,
-            onAddStock: () async {
-              final saved = await showAddStockSheet(context);
-              if (saved == true && context.mounted) {
-                context.read<HomeCubit>().loadDashboard();
-              }
-            },
-            onOpenStock: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const StockPage()),
-            ),
-          ),
-          const SizedBox(height: 16),
-          const _DailyTipCard(),
-        ],
+        ),
       ),
     );
   }
@@ -367,40 +418,45 @@ class _HomeContentState extends State<_HomeContent> {
 
   Widget _buildBottomNav() {
     return BottomAppBar(
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8,
       color: Colors.white,
+      surfaceTintColor: Colors.white,
       elevation: 8,
       padding: EdgeInsets.zero,
       child: SizedBox(
-        height: 62,
+        height: 64,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _NavItem(
-              icon: Icons.home_rounded,
-              label: 'Beranda',
-              active: true,
-              onTap: () => _onNavTap(0),
+            Expanded(
+              child: _NavItem(
+                icon: Icons.home_rounded,
+                label: 'Beranda',
+                active: true,
+                onTap: () => _onNavTap(0),
+              ),
             ),
-            _NavItem(
-              icon: Icons.inventory_2_outlined,
-              label: 'Stok Kulkas',
-              active: false,
-              onTap: () => _onNavTap(1),
+            Expanded(
+              child: _NavItem(
+                icon: Icons.inventory_2_outlined,
+                label: 'Stok Kulkas',
+                active: false,
+                onTap: () => _onNavTap(1),
+              ),
             ),
-            const SizedBox(width: 48),
-            _NavItem(
-              icon: Icons.show_chart_rounded,
-              label: 'Nutrisi',
-              active: false,
-              onTap: () => _onNavTap(3),
+            Expanded(
+              child: _NavItem(
+                icon: Icons.show_chart_rounded,
+                label: 'Nutrisi',
+                active: false,
+                onTap: () => _onNavTap(3),
+              ),
             ),
-            _NavItem(
-              icon: Icons.face_rounded,
-              label: 'Si Kecil',
-              active: false,
-              onTap: () => _onNavTap(4),
+            Expanded(
+              child: _NavItem(
+                icon: Icons.face_rounded,
+                label: 'Si Kecil',
+                active: false,
+                onTap: () => _onNavTap(4),
+              ),
             ),
           ],
         ),
@@ -414,7 +470,7 @@ class _HomeContentState extends State<_HomeContent> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => BlocProvider(
         create: (_) => sl<StockCubit>()..loadStocks(),
@@ -423,22 +479,13 @@ class _HomeContentState extends State<_HomeContent> {
     );
   }
 
-  Widget _buildFab() {
-    return FloatingActionButton(
-      onPressed: () => _onNavTap(2),
-      backgroundColor: AppColors.accentOrange,
-      foregroundColor: Colors.white,
-      elevation: 4,
-      shape: const CircleBorder(),
-      child: const Icon(Icons.soup_kitchen_rounded, size: 24),
-    );
-  }
 }
 
 class _HomeHeroBand extends StatelessWidget {
   final String userName;
   final String? childName;
   final String? childAge;
+  final int? pregnancyTrimester;
   final int statTotal;
   final int statSafe;
   final int statSoon;
@@ -447,6 +494,7 @@ class _HomeHeroBand extends StatelessWidget {
     required this.userName,
     this.childName,
     this.childAge,
+    this.pregnancyTrimester,
     required this.statTotal,
     required this.statSafe,
     required this.statSoon,
@@ -481,54 +529,72 @@ class _HomeHeroBand extends StatelessWidget {
     final dateLabel =
         '${weekdays[now.weekday - 1]}, ${now.day} ${months[now.month - 1]}';
 
+    final String targetPhrase;
+    if (childName != null) {
+      targetPhrase = '$childName ($childAge)';
+    } else if (pregnancyTrimester != null) {
+      targetPhrase = 'kehamilan Bunda (Trimester $pregnancyTrimester)';
+    } else {
+      targetPhrase = 'keluarga';
+    }
+
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.primaryDeep, AppColors.primary],
+          colors: [AppColors.primaryDeep, AppColors.primaryMedium],
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(20),
+          bottom: Radius.circular(28),
+        ),
       ),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+      padding: const EdgeInsets.all(20),
       child: Stack(
         children: [
           const Positioned(
             right: -18,
             top: -18,
-            child: Icon(Icons.eco_rounded, size: 130, color: Colors.white10),
+            child: IgnorePointer(
+              child: Icon(
+                Icons.eco_rounded,
+                size: 120,
+                color: Colors.white10,
+              ),
+            ),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Halo, $userName!',
-                      style: GoogleFonts.playfairDisplay(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        height: 1.1,
-                      ),
+                  Text(
+                    'Halo, $userName!',
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1.15,
                     ),
                   ),
-                  const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
+                      horizontal: 12,
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
+                      color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       dateLabel,
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: Colors.white,
                       ),
@@ -548,24 +614,14 @@ class _HomeHeroBand extends StatelessWidget {
                         height: 1.4,
                       ),
                     ),
-                    if (childName != null)
-                      TextSpan(
-                        text: '$childName ($childAge)',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFFFFFFFF),
-                        ),
+                    TextSpan(
+                      text: targetPhrase,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
                       ),
-                    if (childName == null)
-                      TextSpan(
-                        text: 'keluarga',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFFFFFFFF),
-                        ),
-                      ),
+                    ),
                     TextSpan(
                       text: ' hari ini.',
                       style: GoogleFonts.plusJakartaSans(
@@ -628,25 +684,24 @@ class _HeroStatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = emphasize
-        ? const Color(0xFFFFFFFF).withValues(alpha: 0.95)
-        : warn
-        ? const Color(0xFFFEF3C7)
-        : const Color(0xFFFFFFFF).withValues(alpha: 0.14);
+        ? Colors.white.withValues(alpha: 0.96)
+        : (warn
+            ? const Color(0xFFFEF3C7)
+            : Colors.white.withValues(alpha: 0.16));
     final valueColor = emphasize
-        ? const Color(0xFF1B5E20)
-        : warn
-        ? const Color(0xFF92400E)
-        : Colors.white;
+        ? AppColors.primaryDeep
+        : (warn ? const Color(0xFF92400E) : Colors.white);
     final labelColor = emphasize
-        ? const Color(0xFF374151)
-        : warn
-        ? const Color(0xFF78350F)
-        : Colors.white.withValues(alpha: 0.85);
+        ? AppColors.textSecondary
+        : (warn
+            ? const Color(0xFF78350F)
+            : Colors.white.withValues(alpha: 0.9));
+
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -656,20 +711,21 @@ class _HeroStatTile extends StatelessWidget {
             child: Text(
               value,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 18,
+                fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: valueColor,
                 height: 1.1,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 9.5,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: labelColor,
             ),
@@ -700,22 +756,22 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 28,
-          height: 28,
+          width: 32,
+          height: 32,
           decoration: BoxDecoration(
             color: iconBg,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 15, color: iconColor),
+          child: Icon(icon, size: 17, color: iconColor),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             title,
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF111827),
+              color: AppColors.primaryDeep,
             ),
           ),
         ),
@@ -769,352 +825,396 @@ class _AiSheetBodyState extends State<_AiSheetBody> {
 
   @override
   Widget build(BuildContext context) {
-    return FractionallySizedBox(
-      heightFactor: 0.85,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 12),
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE5E7EB),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
+    return SafeArea(
+      child: FractionallySizedBox(
+        heightFactor: 0.88,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 10),
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF3E0),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.soup_kitchen_rounded,
-                    size: 18,
-                    color: Color(0xFFB45309),
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Racik Resep dengan AI',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF111827),
-                        ),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.accentOrangeBg,
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      Text(
-                        'Pilih bahan dari kulkasmu, AI akan racik resepnya.',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          color: const Color(0xFF6B7280),
+                      child: const Icon(
+                        Icons.soup_kitchen_rounded,
+                        size: 20,
+                        color: AppColors.calorieIcon,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Racik Resep dengan AI',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryDeep,
+                            ),
+                          ),
+                          Text(
+                            'Pilih bahan dari kulkasmu untuk diracik menjadi resep.',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12.5,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      tooltip: 'Tutup',
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.primaryDeep,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Untuk siapa?',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: RecipeAudience.values
+                          .map(
+                            (audience) => _AiOptionPill(
+                              label: audience.label,
+                              selected: _audience == audience,
+                              onTap: () {
+                                setState(() {
+                                  _audience = audience;
+                                });
+                              },
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    if (_audience != RecipeAudience.family &&
+                        _audience.restrictions.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentOrangeBg,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFFED7AA)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Pantangan otomatis',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF9A3412),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _audience.restrictions.join(' • '),
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                height: 1.4,
+                                color: const Color(0xFF9A3412),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Untuk siapa?',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF374151),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: RecipeAudience.values
-                      .map(
-                        (audience) => ChoiceChip(
-                          label: Text(
-                            audience.label,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11,
-                              fontWeight: _audience == audience
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: BlocBuilder<StockCubit, StockState>(
+                  builder: (context, state) {
+                    if (state is StockLoading) {
+                      return Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const CircularProgressIndicator(
+                              color: AppColors.primaryDeep,
                             ),
-                          ),
-                          selected: _audience == audience,
-                          onSelected: (_) {
-                            setState(() {
-                              _audience = audience;
-                            });
-                          },
-                          selectedColor: const Color(0xFFE8F5E9),
-                          labelStyle: TextStyle(
-                            color: _audience == audience
-                                ? const Color(0xFF1B5E20)
-                                : const Color(0xFF374151),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            side: BorderSide(
-                              color: _audience == audience
-                                  ? const Color(0xFF1B5E20)
-                                  : const Color(0xFFE5E7EB),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Memuat stok bahan kulkas...',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                          ),
-                          backgroundColor: Colors.white,
+                          ],
                         ),
-                      )
-                      .toList(),
-                ),
-                if (_audience != RecipeAudience.family &&
-                    _audience.restrictions.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFED7AA)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Pantangan otomatis',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF9A3412),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _audience.restrictions.join(' • '),
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 10,
-                            height: 1.4,
-                            color: const Color(0xFF9A3412),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: BlocBuilder<StockCubit, StockState>(
-              builder: (context, state) {
-                if (state is StockLoading) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: Color(0xFF1B5E20)),
-                  );
-                }
-                if (state is StockFailure) {
-                  return _AiSheetError(
-                    message: state.message,
-                    onRetry: () => context.read<StockCubit>().loadStocks(),
-                  );
-                }
-                if (state is StockLoaded) {
-                  if (state.stocks.isEmpty) {
-                    return _AiSheetEmpty(onAddStock: () => _goToStock(context));
-                  }
-                  final groups = <String, Map<int, String>>{};
-                  final order = <String, int>{};
-                  for (final stock in state.stocks) {
-                    final raw = stock.ingredient.categoryName;
-                    final label = (raw == null || raw.isEmpty)
-                        ? 'Lainnya'
-                        : raw;
-                    groups
-                        .putIfAbsent(label, () => {})
-                        .putIfAbsent(
-                          stock.ingredient.id,
-                          () => stock.ingredient.name,
+                      );
+                    }
+                    if (state is StockFailure) {
+                      return _AiSheetError(
+                        message: state.message,
+                        onRetry: () => context.read<StockCubit>().loadStocks(),
+                      );
+                    }
+                    if (state is StockLoaded) {
+                      if (state.stocks.isEmpty) {
+                        return _AiSheetEmpty(
+                          onAddStock: () => _goToStock(context),
                         );
-                    order.putIfAbsent(label, () => stock.ingredient.categoryId);
-                  }
-                  final labels = groups.keys.toList()
-                    ..sort((a, b) {
-                      if (a == 'Lainnya') return 1;
-                      if (b == 'Lainnya') return -1;
-                      return order[a]!.compareTo(order[b]!);
-                    });
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final label in labels)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
+                      }
+                      final groups = <String, Map<int, String>>{};
+                      final order = <String, int>{};
+                      for (final stock in state.stocks) {
+                        final raw = stock.ingredient.categoryName;
+                        final label = (raw == null || raw.isEmpty)
+                            ? 'Lainnya'
+                            : raw;
+                        groups
+                            .putIfAbsent(label, () => {})
+                            .putIfAbsent(
+                              stock.ingredient.id,
+                              () => stock.ingredient.name,
+                            );
+                        order.putIfAbsent(
+                          label,
+                          () => stock.ingredient.categoryId,
+                        );
+                      }
+                      final labels = groups.keys.toList()
+                        ..sort((a, b) {
+                          if (a == 'Lainnya') return 1;
+                          if (b == 'Lainnya') return -1;
+                          return order[a]!.compareTo(order[b]!);
+                        });
+                      return SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final label in labels)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      label,
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: const Color(0xFF374151),
-                                      ),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          label,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.ink,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '(${groups[label]!.length} bahan)',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 12,
+                                            color: AppColors.textTertiary,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      '${groups[label]!.length} bahan',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 11,
-                                        color: const Color(0xFF6B7280),
-                                      ),
+                                    const SizedBox(height: 10),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: [
+                                        for (final entry
+                                            in groups[label]!.entries)
+                                          _AiSelectChip(
+                                            label: entry.value,
+                                            selected: _selected.contains(
+                                              entry.key,
+                                            ),
+                                            onTap: () => _toggle(entry.key),
+                                          ),
+                                      ],
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 10),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [
-                                    for (final entry in groups[label]!.entries)
-                                      _AiSelectChip(
-                                        label: entry.value,
-                                        selected: _selected.contains(entry.key),
-                                        onTap: () => _toggle(entry.key),
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  );
-                }
-                return const SizedBox.shrink();
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_selected.isNotEmpty) ...[
-                  Text(
-                    '${_selected.length} bahan terpilih',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1B5E20),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                Text(
-                  'Jumlah porsi',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF374151),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [1, 2, 3, 4, 5]
-                      .map(
-                        (p) => ChoiceChip(
-                          label: Text(
-                            '$p porsi',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11,
-                              fontWeight: _servings == p
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
-                            ),
-                          ),
-                          selected: _servings == p,
-                          onSelected: (_) {
-                            setState(() {
-                              _servings = p;
-                            });
-                          },
-                          selectedColor: const Color(0xFFE8F5E9),
-                          labelStyle: TextStyle(
-                            color: _servings == p
-                                ? const Color(0xFF1B5E20)
-                                : const Color(0xFF374151),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            side: BorderSide(
-                              color: _servings == p
-                                  ? const Color(0xFF1B5E20)
-                                  : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          backgroundColor: Colors.white,
+                              ),
+                          ],
                         ),
-                      )
-                      .toList(),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  },
                 ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: _selected.isEmpty
-                        ? null
-                        : () => _buildRecipe(context),
-                    icon: const Icon(Icons.soup_kitchen_rounded, size: 18),
-                    label: Text(
-                      _selected.isEmpty
-                          ? 'Pilih Bahan Dulu'
-                          : 'Buat Resep dengan AI',
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_selected.isNotEmpty) ...[
+                      Text(
+                        '${_selected.length} bahan terpilih',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryDeep,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Text(
+                      'Jumlah porsi',
                       style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w600,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
                       ),
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1B5E20),
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFFE5E7EB),
-                      disabledForegroundColor: const Color(0xFF9CA3AF),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [1, 2, 3, 4, 5]
+                          .map(
+                            (p) => _AiOptionPill(
+                              label: '$p porsi',
+                              selected: _servings == p,
+                              onTap: () {
+                                setState(() {
+                                  _servings = p;
+                                });
+                              },
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _selected.isEmpty
+                            ? null
+                            : () => _buildRecipe(context),
+                        icon: const Icon(Icons.soup_kitchen_rounded, size: 18),
+                        label: Text(
+                          _selected.isEmpty
+                              ? 'Pilih minimal 1 bahan di atas'
+                              : 'Buat Resep Sekarang',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryDeep,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: const Color(0xFFE5E7EB),
+                          disabledForegroundColor: AppColors.textTertiary,
+                          minimumSize: const Size.fromHeight(48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AiOptionPill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _AiOptionPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: selected ? AppColors.surfaceAccent : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? AppColors.primaryDeep : AppColors.border,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Text(
+              label,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                color: selected ? AppColors.primaryDeep : AppColors.ink,
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1134,13 +1234,18 @@ class _AiSheetError extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 40),
+            const Icon(
+              Icons.error_outline_rounded,
+              color: AppColors.danger,
+              size: 40,
+            ),
             const SizedBox(height: 12),
             Text(
               'Gagal memuat stok kulkas',
               style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF111827),
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryDeep,
               ),
             ),
             const SizedBox(height: 6),
@@ -1148,15 +1253,17 @@ class _AiSheetError extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
-                color: const Color(0xFF6B7280),
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
               ),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: onRetry,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1B5E20),
+                backgroundColor: AppColors.primaryDeep,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(120, 44),
               ),
               child: const Text('Coba Lagi'),
             ),
@@ -1182,15 +1289,16 @@ class _AiSheetEmpty extends StatelessWidget {
           children: [
             const Icon(
               Icons.kitchen_outlined,
-              color: Color(0xFF6B7280),
+              color: AppColors.textSecondary,
               size: 44,
             ),
             const SizedBox(height: 12),
             Text(
               'Kulkas masih kosong',
               style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF111827),
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryDeep,
               ),
             ),
             const SizedBox(height: 6),
@@ -1198,15 +1306,17 @@ class _AiSheetEmpty extends StatelessWidget {
               'Tambahkan dulu bahan di stok kulkas agar AI bisa meracik resep.',
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
-                color: const Color(0xFF6B7280),
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
               ),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: onAddStock,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1B5E20),
+                backgroundColor: AppColors.primaryDeep,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(140, 44),
               ),
               child: const Text('Tambah Stok'),
             ),
@@ -1230,37 +1340,45 @@ class _AiSelectChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFF1B5E20) : const Color(0xFFF3F4F6),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? const Color(0xFF1B5E20) : const Color(0xFFE5E7EB),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              selected ? Icons.check_circle : Icons.add_circle_outline,
-              size: 14,
-              color: selected ? Colors.white : const Color(0xFF6B7280),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : const Color(0xFF374151),
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: selected ? AppColors.primaryDeep : AppColors.bgTintLighter,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected ? AppColors.primaryDeep : AppColors.border,
               ),
             ),
-          ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  selected ? Icons.check_circle : Icons.add_circle_outline,
+                  size: 16,
+                  color: selected ? Colors.white : AppColors.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? Colors.white : AppColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -1282,30 +1400,37 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? const Color(0xFF1B5E20) : const Color(0xFF6B7280);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 22, color: color),
-            const SizedBox(height: 3),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                  color: color,
+    final color = active ? AppColors.primaryDeep : AppColors.textTertiary;
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          alignment: Alignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                    color: color,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1327,43 +1452,45 @@ class _HpkStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final int day;
     final double progress;
-    final String eyebrow;
+    final String categoryLabel;
     final String title;
     final String caption;
 
     if (pregnancy != null) {
       day = pregnancy!.hpkDay;
       progress = pregnancy!.hpkProgress;
-      eyebrow = '1000 HPK · KEHAMILAN';
-      title = pregnancy!.motherName;
+      categoryLabel = '1000 HPK · Kehamilan';
+      title = pregnancy!.motherName.isNotEmpty
+          ? pregnancy!.motherName
+          : 'Kehamilan Bunda';
       caption =
-          'Minggu ke-${pregnancy!.ageInWeeks} · trimester ${pregnancy!.trimester}';
+          'Minggu ke-${pregnancy!.ageInWeeks} · Trimester ${pregnancy!.trimester}';
     } else if (child != null) {
       day = child!.hpkDay;
       progress = child!.hpkProgress;
-      eyebrow = '1000 HPK · SI KECIL';
+      categoryLabel = '1000 HPK · Si Kecil';
       title = child!.name;
       caption = child!.isHpkComplete
           ? 'Masa 1000 HPK sudah selesai'
-          : '${child!.ageInMonths} bulan';
+          : 'Usia ${child!.ageInMonths} bulan';
     } else {
       day = 0;
       progress = 0;
-      eyebrow = '1000 HPK';
+      categoryLabel = '1000 HPK';
       title = 'Mulai pantau hari pertama kehidupan';
       caption = 'Catat HPHT atau tambahkan profil anak.';
     }
 
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppColors.border),
           ),
           child: Column(
@@ -1376,55 +1503,66 @@ class _HpkStrip extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          eyebrow,
+                          categoryLabel,
                           style: GoogleFonts.plusJakartaSans(
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
-                            letterSpacing: 0.4,
+                            color: AppColors.primaryDeep,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
                         Text(
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.playfairDisplay(
-                            fontSize: 16,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                             color: AppColors.ink,
                           ),
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           caption,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            color: AppColors.textGrey,
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    day == 0 ? 'Mulai' : '$day/1000',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceAccent,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      day == 0 ? 'Mulai' : 'Hari $day/1000',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primaryDeep,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ],
               ),
               if (day > 0) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(9999),
                   child: LinearProgressIndicator(
                     value: progress,
-                    minHeight: 6,
+                    minHeight: 7,
                     backgroundColor: AppColors.hairline,
                     valueColor: const AlwaysStoppedAnimation(
                       AppColors.accentOrange,
@@ -1450,37 +1588,30 @@ class _FridgeAlertCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8EDE9)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
       ),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 28,
-                height: 28,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
                   color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
                   Icons.warning_amber_rounded,
-                  size: 16,
-                  color: Color(0xFFB45309),
+                  size: 18,
+                  color: AppColors.calorieIcon,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1488,10 +1619,10 @@ class _FridgeAlertCard extends StatelessWidget {
                     Text(
                       'Peringatan Kulkas',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF111827),
-                        height: 1.1,
+                        color: AppColors.ink,
+                        height: 1.15,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1499,12 +1630,12 @@ class _FridgeAlertCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 6,
-                          height: 6,
+                          width: 7,
+                          height: 7,
                           decoration: BoxDecoration(
                             color: items.isEmpty
-                                ? const Color(0xFF15803D)
-                                : const Color(0xFFDC2626),
+                                ? AppColors.primaryMedium
+                                : AppColors.danger,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -1513,13 +1644,13 @@ class _FridgeAlertCard extends StatelessWidget {
                           child: Text(
                             items.isEmpty
                                 ? 'Kulkas Aman'
-                                : '${items.length} Bahan Perlu Diolah Segera!',
+                                : '${items.length} bahan perlu diolah segera',
                             style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: items.isEmpty
-                                  ? const Color(0xFF166534)
-                                  : const Color(0xFFDC2626),
+                                  ? AppColors.primaryDeep
+                                  : AppColors.danger,
                             ),
                           ),
                         ),
@@ -1534,28 +1665,28 @@ class _FridgeAlertCard extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const NotificationsPage()),
                 ),
                 borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  height: 44,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Lihat Selengkapnya',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF15803D),
-                          ),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  alignment: Alignment.center,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Lihat Semua',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryDeep,
                         ),
-                        const Icon(
-                          Icons.arrow_forward_ios,
-                          size: 10,
-                          color: Color(0xFF15803D),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: AppColors.primaryDeep,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1563,9 +1694,7 @@ class _FridgeAlertCard extends StatelessWidget {
           ),
           if (items.isNotEmpty) ...[
             const SizedBox(height: 14),
-            ...items
-                .take(2)
-                .map(
+            ...items.take(2).map(
                   (e) => Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: _FridgeRow(item: e),
@@ -1577,23 +1706,25 @@ class _FridgeAlertCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
+                color: AppColors.bgTintLighter,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
                   const Icon(
-                    Icons.check_circle,
+                    Icons.check_circle_rounded,
                     size: 18,
-                    color: Color(0xFF15803D),
+                    color: AppColors.primaryMedium,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'Semua bahan masih segar',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF166534),
+                  Expanded(
+                    child: Text(
+                      'Semua bahan di kulkas masih dalam kondisi segar.',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primaryDeep,
+                      ),
                     ),
                   ),
                 ],
@@ -1608,6 +1739,7 @@ class _FridgeAlertCard extends StatelessWidget {
 
 class _FridgeRow extends StatelessWidget {
   final Stock item;
+
   const _FridgeRow({required this.item});
 
   @override
@@ -1619,7 +1751,7 @@ class _FridgeRow extends StatelessWidget {
         IngredientImage(
           imageUrl: item.ingredient.imageUrl,
           name: item.ingredient.name,
-          size: 40,
+          size: 42,
           borderRadius: 10,
         ),
         const SizedBox(width: 10),
@@ -1630,37 +1762,36 @@ class _FridgeRow extends StatelessWidget {
               Text(
                 item.ingredient.name,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF111827),
+                  color: AppColors.ink,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 isExpired ? 'Kedaluwarsa' : 'Sisa $days hari lagi',
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                  color: isExpired
-                      ? const Color(0xFFDC2626)
-                      : const Color(0xFF6B7280),
+                  fontSize: 12,
+                  fontWeight: isExpired ? FontWeight.w600 : FontWeight.w500,
+                  color: isExpired ? AppColors.danger : AppColors.textSecondary,
                 ),
               ),
             ],
           ),
         ),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFFF9FAFB),
+            color: AppColors.bgTintLighter,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            border: Border.all(color: AppColors.border),
           ),
           child: Text(
             '${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 1)} ${item.unit}',
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF374151),
+              color: AppColors.ink,
             ),
           ),
         ),
@@ -1671,104 +1802,140 @@ class _FridgeRow extends StatelessWidget {
 
 class _AIRecipeBanner extends StatelessWidget {
   final String? childName;
-  const _AIRecipeBanner({this.childName});
+  final bool hasActivePregnancy;
+  final VoidCallback onOpenAiSheet;
+  final VoidCallback onOpenRecipeLibrary;
 
-  Widget _historyLink(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: TextButton.icon(
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const CookingHistoryPage()),
-        ),
-        style: TextButton.styleFrom(
-          foregroundColor: const Color(0xFF111827),
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-        ),
-        icon: const Icon(Icons.history, size: 16),
-        label: Text(
-          'Riwayat memasak',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
+  const _AIRecipeBanner({
+    this.childName,
+    this.hasActivePregnancy = false,
+    required this.onOpenAiSheet,
+    required this.onOpenRecipeLibrary,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final String description;
+    if (childName != null) {
+      description =
+          'Pilih bahan yang ada di kulkas untuk diracik menjadi menu harian $childName atau keluarga.';
+    } else if (hasActivePregnancy) {
+      description =
+          'Pilih bahan yang ada di kulkas untuk diracik menjadi menu harian ibu hamil atau keluarga.';
+    } else {
+      description =
+          'Pilih bahan yang ada di kulkas untuk diracik menjadi menu harian keluarga.';
+    }
+
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFECFDF5),
-        border: Border.all(color: const Color(0xFFA7F3D0)),
+        color: AppColors.surfaceAccent,
+        border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(20),
       ),
       padding: const EdgeInsets.all(18),
       child: Stack(
         children: [
-          const Positioned(
+          Positioned(
             right: -14,
             top: -14,
-            child: Icon(
-              Icons.soup_kitchen_rounded,
-              size: 96,
-              color: Color(0xFFD1FAE5),
+            child: IgnorePointer(
+              child: Icon(
+                Icons.soup_kitchen_rounded,
+                size: 96,
+                color: AppColors.primaryDeep.withValues(alpha: 0.08),
+              ),
             ),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Racik Resep\ndengan AI',
+                'Racik Resep dari Kulkas',
                 style: GoogleFonts.playfairDisplay(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF111827),
-                  height: 1.1,
+                  color: AppColors.primaryDeep,
+                  height: 1.15,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                childName == null
-                    ? 'AI otomatis menyesuaikan stok kulkas dengan kebutuhan gizi keluarga.'
-                    : 'AI otomatis menyesuaikan stok kulkas dengan target nutrisi harian $childName.',
+                description,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  color: const Color(0xFF111827),
-                  height: 1.4,
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                  height: 1.45,
                 ),
               ),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const RecipeListPage()),
-                  ),
+                  onPressed: onOpenAiSheet,
                   icon: const Icon(Icons.soup_kitchen_rounded, size: 18),
                   label: Text(
-                    'Racik Resep Sekarang',
+                    'Racik Resep dengan AI',
                     style: GoogleFonts.plusJakartaSans(
                       fontWeight: FontWeight.w700,
-                      fontSize: 13,
+                      fontSize: 13.5,
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1B5E20),
+                    backgroundColor: AppColors.primaryDeep,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 8),
-              _historyLink(context),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  TextButton.icon(
+                    onPressed: onOpenRecipeLibrary,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primaryDeep,
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    icon: const Icon(Icons.menu_book_rounded, size: 16),
+                    label: Text(
+                      'Pustaka Resep',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const CookingHistoryPage(),
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primaryDeep,
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    icon: const Icon(Icons.history_rounded, size: 16),
+                    label: Text(
+                      'Riwayat Memasak',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ],
@@ -1795,63 +1962,80 @@ class _InventorySection extends StatelessWidget {
       children: [
         _SectionHeader(
           icon: Icons.kitchen_rounded,
-          iconColor: const Color(0xFF15803D),
-          iconBg: const Color(0xFFDCFCE7),
+          iconColor: AppColors.primaryDeep,
+          iconBg: AppColors.surfaceAccent,
           title: 'Ringkasan Bahan Kulkas',
-          trailing: InkWell(
-            onTap: onAddStock,
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              constraints: const BoxConstraints(minHeight: 44),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xFF1B5E20),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.add, size: 14, color: Colors.white),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Tambah Bahan',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+          trailing: Semantics(
+            button: true,
+            label: 'Tambah Bahan',
+            child: InkWell(
+              onTap: onAddStock,
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                constraints: const BoxConstraints(minHeight: 44),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryDeep,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.add, size: 16, color: Colors.white),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Tambah Bahan',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
         const SizedBox(height: 12),
         if (summary.recentStocks.isNotEmpty)
-          GridView(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.65,
-            ),
-            children: summary.recentStocks.map((s) {
-              final isExpiring =
-                  s.status == StockStatus.expiring ||
-                  s.status == StockStatus.expired;
-              return _InvCard(
-                icon: isExpiring ? Icons.warning_amber_rounded : Icons.egg_alt,
-                imageUrl: s.ingredient.imageUrl,
-                title: s.ingredient.name,
-                subtitle:
-                    '${s.quantity.toStringAsFixed(s.quantity % 1 == 0 ? 0 : 1)} ${s.unit}${s.expiryDate != null ? ' • ${_shortDate(s.expiryDate!)}' : ''}',
-                highlight: isExpiring,
-                onTap: onOpenStock,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cols = constraints.maxWidth >= 680
+                  ? 4
+                  : (constraints.maxWidth >= 340 ? 2 : 1);
+              const gap = 10.0;
+              final itemWidth =
+                  (constraints.maxWidth - gap * (cols - 1)) / cols;
+
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: summary.recentStocks.map((s) {
+                  final isExpiring =
+                      s.status == StockStatus.expiring ||
+                      s.status == StockStatus.expired;
+                  return SizedBox(
+                    width: itemWidth,
+                    child: _InvCard(
+                      icon: isExpiring
+                          ? Icons.warning_amber_rounded
+                          : Icons.egg_alt,
+                      imageUrl: s.ingredient.imageUrl,
+                      title: s.ingredient.name,
+                      subtitle:
+                          '${s.quantity.toStringAsFixed(s.quantity % 1 == 0 ? 0 : 1)} ${s.unit}${s.expiryDate != null ? ' • ${_shortDate(s.expiryDate!)}' : ''}',
+                      highlight: isExpiring,
+                      onTap: onOpenStock,
+                    ),
+                  );
+                }).toList(),
               );
-            }).toList(),
+            },
           )
         else
           _InventoryEmpty(
@@ -1866,29 +2050,28 @@ class _InventorySection extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: InkWell(
                 onTap: onOpenStock,
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  height: 44,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Lihat Semua ${summary.totalStocks} Bahan',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF15803D),
-                          ),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Lihat Semua ${summary.totalStocks} Bahan',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryDeep,
                         ),
-                        const Icon(
-                          Icons.arrow_forward_ios,
-                          size: 10,
-                          color: Color(0xFF15803D),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: AppColors.primaryDeep,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1919,8 +2102,8 @@ class _InventoryEmpty extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8EDE9)),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
       ),
       child: total > 0
           ? Row(
@@ -1929,12 +2112,12 @@ class _InventoryEmpty extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
-                    borderRadius: BorderRadius.circular(8),
+                    color: AppColors.surfaceAccent,
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.inventory_2_outlined,
-                    color: Color(0xFF15803D),
+                    color: AppColors.primaryDeep,
                     size: 22,
                   ),
                 ),
@@ -1943,8 +2126,8 @@ class _InventoryEmpty extends StatelessWidget {
                   child: Text(
                     '$total bahan tersedia di kulkas. Lihat detail dan status kedaluwarsanya.',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      color: const Color(0xFF6B7280),
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
                       height: 1.4,
                     ),
                   ),
@@ -1953,10 +2136,11 @@ class _InventoryEmpty extends StatelessWidget {
                 OutlinedButton(
                   onPressed: onOpen,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1B5E20),
-                    side: const BorderSide(color: Color(0xFF1B5E20)),
+                    foregroundColor: AppColors.primaryDeep,
+                    side: const BorderSide(color: AppColors.primaryDeep),
+                    minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 14,
                       vertical: 10,
                     ),
                     shape: RoundedRectangleBorder(
@@ -1966,7 +2150,7 @@ class _InventoryEmpty extends StatelessWidget {
                   child: Text(
                     'Lihat Stok',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1981,11 +2165,11 @@ class _InventoryEmpty extends StatelessWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     color: const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.kitchen_outlined,
-                    color: Color(0xFFB45309),
+                    color: AppColors.calorieIcon,
                     size: 22,
                   ),
                 ),
@@ -1993,17 +2177,17 @@ class _InventoryEmpty extends StatelessWidget {
                 Text(
                   'Kulkas masih kosong',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF111827),
+                    color: AppColors.primaryDeep,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Tambahkan bahan pertama supaya stok terpantau dan AI bisa membantu meracik resep.',
+                  'Tambahkan bahan pertama supaya stok terpantau dan resep harian bisa disusun dari isi kulkas.',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    color: const Color(0xFF6B7280),
+                    fontSize: 12.5,
+                    color: AppColors.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -2012,18 +2196,18 @@ class _InventoryEmpty extends StatelessWidget {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: onAdd,
-                    icon: const Icon(Icons.add, size: 16),
+                    icon: const Icon(Icons.add, size: 18),
                     label: Text(
                       'Tambah Bahan Pertama',
                       style: GoogleFonts.plusJakartaSans(
                         fontWeight: FontWeight.w700,
-                        fontSize: 13,
+                        fontSize: 13.5,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1B5E20),
+                      backgroundColor: AppColors.primaryDeep,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      minimumSize: const Size.fromHeight(46),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -2043,6 +2227,7 @@ class _InvCard extends StatelessWidget {
   final String subtitle;
   final bool highlight;
   final VoidCallback? onTap;
+
   const _InvCard({
     required this.icon,
     this.imageUrl,
@@ -2055,63 +2240,79 @@ class _InvCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final image = imageUrl;
-    return InkWell(
-      onTap: onTap,
+    return Material(
+      color: highlight ? const Color(0xFFFEF2F2) : Colors.white,
       borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: highlight ? const Color(0xFFFEF2F2) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: highlight
-                ? const Color(0xFFFCA5A5)
-                : const Color(0xFFF3F4F6),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: highlight ? const Color(0xFFFCA5A5) : AppColors.border,
+            ),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (image == null || image.isEmpty)
-              Icon(
-                icon,
-                size: 20,
-                color: highlight
-                    ? const Color(0xFFDC2626)
-                    : const Color(0xFF15803D),
-              )
-            else
-              IngredientImage(
-                imageUrl: image,
-                name: title,
-                size: 32,
-                borderRadius: 8,
+          child: Row(
+            children: [
+              if (image == null || image.isEmpty)
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: highlight
+                        ? const Color(0xFFFEE2E2)
+                        : AppColors.surfaceAccent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: highlight ? AppColors.danger : AppColors.primaryDeep,
+                  ),
+                )
+              else
+                IngredientImage(
+                  imageUrl: image,
+                  name: title,
+                  size: 38,
+                  borderRadius: 10,
+                ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        color: highlight
+                            ? const Color(0xFFB91C1C)
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF111827),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 11,
-                color: highlight
-                    ? const Color(0xFFB91C1C)
-                    : const Color(0xFF6B7280),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -2135,23 +2336,27 @@ class _DailyTipCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tip = _tips[DateTime.now().weekday - 1];
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFFDE68A)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: const Color(0xFFB45309),
-              borderRadius: BorderRadius.circular(8),
+              color: AppColors.calorieIcon,
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.lightbulb, size: 18, color: Colors.white),
+            child: const Icon(
+              Icons.lightbulb_outline_rounded,
+              size: 20,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -2161,7 +2366,7 @@ class _DailyTipCard extends StatelessWidget {
                 Text(
                   'Tips Hari Ini',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF92400E),
                   ),
@@ -2170,9 +2375,9 @@ class _DailyTipCard extends StatelessWidget {
                 Text(
                   tip,
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
+                    fontSize: 12.5,
                     color: const Color(0xFF78350F),
-                    height: 1.4,
+                    height: 1.45,
                   ),
                 ),
               ],
